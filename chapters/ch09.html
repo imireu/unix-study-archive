@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ch09 - 아카이브와 압축 (tar / compress)</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+  <nav><a href="../index.html">home</a> / <a href="../unix.html">unix</a> / <a href="../network.html">network</a> / <a
+      href="../index.html#blog">blog</a></nav>
+  <p><img src="https://man7.org/icons/folder.gif" alt="[DIR]"> <a href="../unix.html">../unix</a></p>
+
+  <h1>ch09. 아카이브와 압축 (tar / compress)</h1>
+  <hr>
+  <pre>
+archive   여러 파일을 하나로 묶은 것 (크기 그대로)   tar  -> .tar
+compress  파일 하나의 크기를 줄이는 것             compress -> .Z
+
+여러 파일 압축 : tar로 묶기 -> compress로 압축 -> .tar.Z
+</pre>
+
+  <h2># tar - tape archive</h2>
+  <pre>
+tar 기능[옵션] 아카이브 파일...
+
+c  생성       t  목록       x  풀기
+u  업데이트   r  추가
+f  아카이브 파일 지정
+v  처리 과정 출력
+h  심볼릭 링크의 원본 포함
+
+$ tar cvf ch9.tar *          # 묶기
+$ tar tvf ch9.tar            # 목록 확인
+$ tar xvf ch9.tar            # 풀기
+$ tar uvf ch9.tar a.txt      # 바뀐 파일만 갱신
+$ tar rvf ch9.tar b.txt      # 파일 추가
+</pre>
+  <h5>* ----- [ uvf / rvf : 업데이트와 추가 ] ----- * </h5>
+  <pre>
+u (update) : 수정 시간을 비교하여 추가
+r (append) : 수정 시간과 관계없이 추가
+
+$ tar cvf ch9.tar a.txt b.txt
+$ tar tvf ch9.tar
+|
+$ tar uvf ch9.tar a.txt      # 변경되지 않았다면 추가 안 됨
+$ touch a.txt               # 수정 시간 변경
+$ tar uvf ch9.tar a.txt      # 최신 파일 추가
+|
+ch9.tar
+|-- a.txt (기존)
+|-- b.txt
+|-- a.txt (최신)
+
+$ tar rvf ch9.tar b.txt      # 수정 시간과 관계없이 추가
+$ tar tvf ch9.tar
+|
+ch9.tar
+|-- a.txt (기존)
+|-- b.txt (기존)
+|-- a.txt (최신)
+|-- b.txt (추가)
+
+# uvf와 rvf 비교
+
+파일 상태              uvf       rvf
+----------------------------------------
+새로운 파일            추가      추가
+수정 시간이 최신       추가      추가
+수정 시간이 동일       X         추가
+수정 시간이 이전       X         추가
+</pre>
+  <p class="small">두 명령어 모두 기존 항목을 덮어쓰는 것이 아니라
+    새로운 항목을 뒤에 추가하므로 동일한 이름의 파일이
+    중복되어 존재할 수 있음</p>
+  <p class="small">tar xvf로 전체 아카이브를 풀면 동일한 이름의 파일은
+    일반적으로 마지막에 저장된 항목으로 덮어써짐</p>
+
+  <h2># compress / uncompress </h2>
+  <pre>
+compress [옵션] 파일
+-v   압축률 출력
+-f   강제 압축 (같은 이름의 .Z가 있어도 덮어씀)
+-c   결과를 화면(stdout)으로 (.Z 파일 생성 안 함)
+
+$ compress -v a.txt          # a.txt -> a.txt.Z
+$ uncompress a.txt.Z         # a.txt.Z -> a.txt
+</pre>
+  <p class="small">compress는 원본 파일을 .Z 파일로 바꿈(원본이 사라짐). <br>파일을 하나씩만 처리하므로 여러 파일은 tar로 먼저 묶기</p>
+
+  <h3>tar + compress</h3>
+  <pre>
+$ tar cvf back.tar dir
+$ compress back.tar          # back.tar.Z
+</pre>
+
+  <h2>실습. 백업 만들기</h2>
+  <pre>
+$ cd
+$ mkdir Backup
+$ cd ~/unix/ch9
+$ ls
+$ tar cvf ch9_back.tar *
+$ ls -l ch9_back.tar
+$ mv ch9_back.tar ~/Backup
+$ cd ~/Backup
+$ compress -v ch9_back.tar
+$ ls -l                      # 크기 비교
+$ chmod 600 ch9_back.tar.Z
+$ ls -l                      # -rw-------
+$ cd ..
+</pre>
+
+  <h2>실습. 이 사이트 백업</h2>
+  <pre>
+$ cd
+$ tar cvf ./Backup/site.tar public_html
+$ compress ./Backup/site.tar
+</pre>
+
+  <hr>
+  <a href="ch08.html">previous: ch08</a> |
+  <a href="../unix.html">index of /unix</a> |
+  <a href="ch10.html">next: ch10</a>
+</body>
+
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ch06 - 파일 접근 권한 (permissions)</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+  <nav><a href="../index.html">home</a> / <a href="../unix.html">unix</a> / <a href="../network.html">network</a> / <a
+      href="../index.html#blog">blog</a></nav>
+  <p> <img src="https://man7.org/icons/folder.gif" alt="[DIR]"><a href="../unix.html">../unix</a></p>
+  <h1>ch06- 파일 접근 권한 (permissions)</h1>
+  <hr>
+  <h2># 소유자 / 그룹 / 기타 사용자</h2>
+  <p>owner (u) : 파일 소유자<br>group (g) : 파일의 소유 그룹에 속한 사용자<br>others (o) : 소유자와 해당 그룹에 속하지 않는 사용자<br>all (a) : 세 범주 전체</p>
+  <pre>$ whoami
+  $ id
+  $ ls -l memo.txt
+  -rw-r----- 1 user staff 42 Oct 20 memo.txt</pre>
+  <p>첫 문자 <code>-</code> : 일반 파일 / 다음 9문자 : 소유자·그룹·기타 사용자의 권한<br><code>rw-</code> : 소유자 / <code>r--</code> : 그룹 /
+    <code>---</code> : 기타 사용자
+  </p>
+  <h2># rwx : 파일과 디렉터리</h2>
+  <table class="unix-table">
+    <tr>
+      <th>권한</th>
+      <th>일반 파일</th>
+      <th>디렉터리</th>
+    </tr>
+    <tr>
+      <td>r (4)</td>
+      <td>내용 읽기</td>
+      <td>항목 이름 조회</td>
+    </tr>
+    <tr>
+      <td>w (2)</td>
+      <td>내용 수정</td>
+      <td>항목 생성·삭제·이름 변경</td>
+    </tr>
+    <tr>
+      <td>x (1)</td>
+      <td>실행 허용</td>
+      <td>탐색·경로 접근</td>
+    </tr>
+  </table>
+  <p>디렉터리의 <code>r</code>과 <code>x</code>는 다fma. 이름 목록을 보려면 r, 내부 파일을 경로로 접근하려면 x가 중요. 파일 생성·삭제에는 보통 부모 디렉터리의 w와 x가
+    필요</p>
+  <h2># chmod : 기호 모드</h2>
+  <pre>$ chmod u+x script.sh    # 소유자 실행 권한 추가
+  $ chmod g-w memo.txt     # 그룹 쓰기 권한 제거
+  $ chmod o=r memo.txt     # 기타 사용자 권한을 읽기로 설정
+  $ chmod a+r memo.txt     # 모두 읽기 권한 추가
+  $ chmod u=rw,go=r memo.txt</pre>
+  <p><code>+</code> : 권한 추가 / <code>-</code> : 권한 제거 / <code>=</code> : 지정 권한으로 설정</p>
+  <h2># chmod : 8진수 모드</h2>
+  <pre>r = 4    w = 2    x = 1
+
+  7 = rwx  6 = rw-  5 = r-x  4 = r--
+  3 = -wx  2 = -w-  1 = --x  0 = ---
+
+  $ chmod 755 script.sh    # rwxr-xr-x
+  $ chmod 644 memo.txt     # rw-r--r--
+  $ chmod 700 private      # rwx------
+  $ chmod 750 shared       # rwxr-x---</pre>
+  <p>세 자리 숫자는 순서대로 소유자 / 그룹 / 기타 사용자 권한</p>
+  <h2># umask : 기본 권한</h2>
+  <p>umask : 새 파일·디렉터리를 만들 때 제거할 권한 비트<br>
+    일반 파일의 기본 요청 권한 : 666 (rw-rw-rw-)<br>
+    디렉터리의 기본 요청 권한 : 777 (rwxrwxrwx)<br>
+    최종 권한 = 요청 권한 AND (NOT umask). 실행 권한이 없는 일반 파일에 umask만으로 x 권한을 만들 수 없음</p>
+  <pre>$ umask                 # 현재 umask 확인
+  $ umask 022
+  $ touch memo.txt
+  $ mkdir sample
+  $ ls -ld memo.txt sample
+
+  umask 022
+  file : 666 & ~022 = 644  (rw-r--r--)
+  dir  : 777 & ~022 = 755  (rwxr-xr-x)
+
+  umask 027
+  file : 666 & ~027 = 640  (rw-r-----)
+  dir  : 777 & ~027 = 750  (rwxr-x---)
+
+  umask 123
+  file : 666 & ~123 = 644  (rw-r--r--)
+  dir  : 777 & ~123 = 654  (rw-r-xr--)</pre>
+  <p class="small">주의 : <code>umask 123</code>에서 일반 파일을 <code>543</code>으로 계산하면 안 됨. umask는 XOR이 아니라 AND NOT으로 적용.
+    <br>
+    프로그램이 생성 권한을 별도로 지정 or ACL 등 적용되면 결과가 달라질 수 있음.
+  </p>
+  <h2># 파일 삭제와 상위 디렉터리</h2>
+  <pre>$ mkdir demo
+  $ echo hello > demo/a.txt
+  $ chmod 444 demo/a.txt
+  $ ls -l demo/a.txt
+  $ rm demo/a.txt          # 부모 디렉터리에 wx가 있으면 삭제 가능</pre>
+  <p>파일의 <code>w</code>는 파일 내용 수정 권한. <code>rm</code>은 부모 디렉터리의 이름 항목을 제거하므로 일반적으로 부모 디렉터리의 <code>w+x</code>가 핵심.<br> 단,
+    sticky bit, ACL, 파일 시스템 제한, <code>rm</code>의 확인 동작 등이 영향을 줄 수 있음</p>
+  <h2># chown / chgrp</h2>
+  <pre>$ ls -l memo.txt
+  $ chgrp staff memo.txt
+  $ chown otheruser memo.txt
+  $ ls -l memo.txt</pre>
+  <p><code>chown</code> : 소유자 변경 / <code>chgrp</code> : 그룹 변경<br></p>
+  <h2># 특수 권한 : setuid / setgid / sticky bit</h2>
+  <pre>setuid : 실행 파일에서 실행 시 유효 사용자 id에 영향
+  setgid : 실행 파일의 유효 그룹 id에 영향
+  디렉터리에서는 새 항목의 그룹 상속에 사용
+  sticky : 공유 디렉터리에서 삭제·이름 변경 제한
+
+  $ chmod 4755 program     # setuid + 755
+  $ chmod 2755 shared      # setgid + 755
+  $ chmod 1777 sharedtmp   # sticky + 777
+  $ ls -ld shared sharedtmp</pre>
+  <p>특수 권한은 앞자리 숫자 <code>4(setuid) / 2(setgid) / 1(sticky)</code>로 지정할 수 있음. <br> 실행 위치의 <code>s</code>와 <code>t</code>는
+    x 비트
+    존재 여부에 따라 대문자 <code>S</code>, <code>T</code>로 나타날 수 있다?</p>
+
+  <h2># 실습 : 권한 변경과 복구</h2>
+  <pre>$ mkdir -p ~/unix_lab/ch06
+  $ cd ~/unix_lab/ch06
+  $ echo hello > memo.txt
+  $ mkdir dir1
+  $ ls -ld memo.txt dir1
+
+  $ chmod 600 memo.txt
+  $ chmod 500 dir1
+  $ ls -ld memo.txt dir1
+  $ touch dir1/new.txt      # 쓰기 권한 부족으로 실패 예상
+
+  $ chmod 700 dir1          # 복구
+  $ touch dir1/new.txt
+  $ ls -l dir1</pre>
+
+  <h2># notes & experiments</h2>
+  <h3> - 디렉터리 x만 있는 경우</h3>
+  <p>파일 이름을 이미 알고 있고 경로상의 탐색 권한이 있다면, 디렉터리의 r이 없어도 해당 파일에 접근할 수 있음. <br>반면 디렉터리 목록 조회는 제한될 수 있음.</p>
+  <h3>- 파일 x와 디렉터리 x는 다름</h3>
+  <p>일반 파일의 x는 실행 권한, 디렉터리의 x는 내부 경로를 탐색할 권한 <br>디렉터리 x를 제거하면 내부 파일 자체에 r 권한이 있어도 접근할 수 없을 수 있음.</p>
+  <h3># setgid와 umask의 관계</h3>
+  <p>setgid 디렉터리의 그룹 상속과 umask의 권한 제한은 별개의 기능. <br> 그룹이 상속되더라도 그룹의 읽기,쓰기 권한이 자동으로 보장되는 것은 아님</p>
+  <p>check 1 : <code>dr-xr-xr--</code> 해석<br>check 2 : 파일 644와 디렉터리 755의 의미<br>check 3 : umask 027 / 123 계산<br>check 4 :
+    파일에 w가 없어도 삭제 가능한 조건<br>check 5 : setgid 디렉터리와 sticky 디렉터리의 차이</p>
+  <hr>
+  <p><a href="ch05.html">previous: ch05</a> | <a href="../unix.html">index of /unix</a></p>
+</body>
+
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ch08 - 프로세스</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+  <nav><a href="../index.html">home</a> / <a href="../unix.html">unix</a> / <a href="../network.html">network</a> / <a
+      href="../index.html#blog">blog</a></nav>
+  <p><img src="https://man7.org/icons/folder.gif" alt="[DIR]"> <a href="../unix.html">../unix</a></p>
+
+  <h1>ch08- 프로세스</h1>
+  <hr>
+  <pre>
+[ process : 실행 중인 프로그램 (PID로 구분) ]
+시스템 부팅
+    |
+init process                     #시스템 초기화 및 프로세스 관리 (PID 1)
+    |  
+    |--- System Processes         #유닉스 운영에 필요한 기능 수행
+    |      |--- cron
+    |      |--- sshd
+    |      |--- httpd
+    |
+    |--- ... --- Shell Process    #사용자 명령을 해석하고 프로그램 실행
+                     |
+                     |--- vi      #사용자가 실행시킨 프로세스
+                     |--- grep
+                     |--- sleep
+</pre>
+  <pre>
+daemon,데몬  특정 서비스를 제공하는 백그라운드 프로세스
+parent,부모  자식 프로세스를 만든 프로세스
+child,자식   부모가 만든 프로세스
+orphan,고아  실행 중 부모가 먼저 종료됨 -> 1번(init)이 새 부모
+zombie,좀비  종료됐지만 부모가 회수하지 않은 프로세스
+</pre>
+
+  <h2># ps / pgrep</h2>
+  <pre>
+$ ps               # 현재 터미널의 프로세스
+$ ps -f            # 자세히 (UID PID PPID ... CMD)
+$ ps -ef           # 시스템 전체
+$ ps -u unix107    # 특정 사용자
+$ ps -ef | grep bash 
+$ ps -ef | more
+$ pgrep vi         # 이름으로 PID 찾기
+</pre>
+
+  <h2># kill / pkill</h2>
+  <pre>
+kill [-시그널] PID
+pkill [-시그널] 프로세스이름
+
+* 시그널 : 프로세스에게 보내는 신호
+1    SIGHUP   터미널 연결 끊김
+2    SIGINT   인터럽트 (ctrl+c)
+9    SIGKILL  강제 종료 (무시 불가)
+15   SIGTERM  종료 (kill의 기본값)
+
+$ kill 1486
+$ kill -9 1486
+$ pkill vi 
+</pre>
+  <p class="small">일반 사용자는 자기 프로세스만 종료 가능/ 다른 사용자의 것은 <code>Not owner</code>. <br>관리자(root)는 모든 프로세스를 종료시킬 수 있음</p>
+
+  <h2># prstat</h2>
+  <pre>
+$ prstat           # 주기적으로 갱신, q로 종료
+$ prstat -a        # 프로세스 + 사용자별 통계
+$ prstat -u unix107
+$ prstat -s cpu    # cpu 순 정렬
+</pre>
+
+  <h2># foreground / background</h2>
+
+  <pre>
+  Process
+    |
+    |--- Foreground Process          # foreground : 끝날 때까지 프롬프트가 안 나옴
+    |
+    $ sleep 300
+    |--- sleep 실행 (300초)
+    |--- 셸은 프로세스 종료까지 대기
+    $   프롬프트 반환
+    |
+    |--- Background Process          # background : 명령 끝에 &amp; -> 바로 프롬프트
+    $ sleep 300 &amp;
+    |--- sleep 실행 (300초) 
+    $  실행 직후 프롬프트 반환
+    |--- 터미널의 후면에서 실행
+    |--- 다른 명령과 동시에 실행 가능
+    |
+
+$ sleep 300 &amp;      # [1] 1678
+$ jobs             # 작업 목록
+$ fg %1            # 1번 작업을 포그라운드로
+ctrl+z             # 일시 정지
+$ bg %1            # 정지된 작업을 백그라운드에서 계속
+$ kill %2          # 작업 번호로 종료
+
+%n   n번 작업
+%+   현재 작업 (%%)
+%-   이전 작업
+
+$ nohup sleep 300 &amp;   # 로그아웃해도 계속 실행
+                     # 출력은 nohup.out
+</pre>
+
+  <h3>job control</h3>
+
+  <pre>
+&amp;          백그라운드 실행
+jobs       현재 셸의 작업 목록
+fg         포그라운드로 전환
+bg         정지된 작업을 백그라운드에서 재개
+ctrl+c     포그라운드 작업에 인터럽트 전달
+ctrl+z     포그라운드 작업 일시 정지
+</pre>
+
+  <pre>
+       foreground
+        |     ^
+        |     |
+ ctrl+z |     | fg
+        v     |
+        stopped
+        |     ^
+        |     |
+     bg |     | stop
+        v     |
+       background
+
+background --- fg ---&gt; foreground
+</pre>
+
+  <h2>06. 사용자 정보</h2>
+  <pre>
+$ users            # 로그인한 사용자 이름
+$ who              # 사용자 / 터미널 / 시간
+$ who -H           # 제목 줄 포함
+$ who -q           # 이름과 인원수
+$ who -b           # 마지막 부팅 시간
+$ w                # 사용자 + 현재 작업
+$ who am i         # 내 로그인 정보
+$ whoami           # 현재 사용자 이름
+$ id               # UID / GID
+
+$ su               # root로 전환
+$ su - user        # user의 환경으로 로그인
+$ exit             # 원래 사용자로 복귀
+</pre>
+  <p class="small"><code>su -</code>는 그 사용자의 초기화 파일을 실행하고 홈 디렉터리로 이동 <code>-</code>가 없으면 현재 환경 유지 $pwd 해볼 것.</p>
+
+  <hr>
+  <a href="ch07.html">previous: ch07</a> |
+  <a href="../unix.html">index of /unix</a> |
+  <a href="ch09.html">next: ch09</a>
+</body>
+
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>network - unix study archive</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="chapter network-page" id="top">
+  <nav class="network-nav">
+    <a href="index.html">home</a> /
+    <a href="unix.html">unix</a> /
+    <a href="network.html">network</a> /
+    <a href="index.html#blog">blog</a>
+  </nav>
+
+  <h1>computer network</h1>
+  <p class="small">network notes / solaris 10 / remote access &amp; web</p>
+
+  <div class="network-contents">
+    <strong>contents</strong>
+    <ul>
+      <li><a href="#remote-login">01. remote access protocols</a> — ssh, telnet, putty, terminal</li>
+      <li><a href="#network-basics">02. network basics</a> — dns, tcp, http, wireshark</li>
+      <li><a href="#network-notes">03. notes &amp; observations</a> — ping, 404, localhost</li>
+    </ul>
+  </div>
+
+  <section id="remote-login">
+    <h2>-- remote access protocols</h2>
+    <hr>
+    <h3>1. client / server model</h3>
+    <p>remote login : 네트워크를 통한 원격 시스템 로그인<br>
+      client : 연결 요청 및 사용자 입출력 처리<br>
+      server : 인증, 세션 생성, 명령어 실행<br>
+      application layer : ssh / telnet<br>
+      transport layer : tcp</p>
+    <pre>client                      server
+|                           |
+|------ tcp connection ---->|
+|                           |
+|------ authentication ---->|
+|                           |
+|&lt;---- remote session -----&gt;|
+|                           |</pre>
+    <p>ip address : 통신 대상 호스트 식별<br>
+      port number : 호스트 내부의 서비스 식별<br>
+      socket : ip 주소와 포트 등을 이용한 통신 종단점<br>
+      tcp : 연결 지향 / 순서 보장 / 재전송 / 흐름 제어</p>
+
+    <h3>2. telnet</h3>
+    <p>telnet : 원격 터미널 프로토콜<br>
+      default port : tcp 23<br>
+      nvt : network virtual terminal<br>
+      iac : interpret as command / 옵션 협상<br>
+      encryption : 없음 / 로그인 정보 평문 노출 가능</p>
+    <pre>$ telnet HOST
+$ telnet HOST PORT</pre>
+    <p>tcp 연결 → telnet 옵션 협상 → 로그인 → 원격 터미널<br>
+      터미널 입력과 출력이 tcp 스트림으로 전달<br>
+      패킷을 관찰할 수 있는 경우 데이터 노출 위험</p>
+
+    <h3>3. ssh (secure shell)</h3>
+    <p>default port : tcp 22<br>
+      confidentiality : 통신 내용 암호화<br>
+      integrity : 데이터 위변조 탐지<br>
+      server authentication : 호스트 키 검증<br>
+      user authentication : 비밀번호 / 공개키 등</p>
+    <pre>$ ssh USER@HOST
+$ ssh -p PORT USER@HOST
+$ ssh -l USER HOST
+$ ssh -q USER@HOST
+$ ssh USER@HOST 'uname -a'</pre>
+    <p>ssh connection :<br>
+      tcp 연결 → 프로토콜 및 알고리즘 협상<br>
+      → 키 교환 / 서버 인증 → 보안 채널 생성<br>
+      → 사용자 인증 → 세션 채널 생성</p>
+
+    <h3>4. ssh key authentication</h3>
+    <p>public key : 서버에 등록할 수 있는 공개키<br>
+      private key : 클라이언트가 비밀로 보관하는 개인키<br>
+      digital signature : 개인키 보유 사실 증명<br>
+      host key : 서버의 신원 검증에 사용하는 키</p>
+    <p>공개키 인증 : 클라이언트가 개인키로 서명<br>
+      → 서버가 등록된 공개키로 검증<br>
+      개인키 자체는 서버로 전송하지 않음</p>
+
+    <h3>5. putty / terminal emulation</h3>
+    <p>putty : windows ssh / telnet 클라이언트<br>
+      host name : 서버 ip 또는 도메인<br>
+      port : tcp 접속 포트<br>
+      connection type : ssh / telnet<br>
+      terminal emulation : 터미널 화면 및 키 입력 처리</p>
+    <pre>windows (putty)
+|
+| ssh over tcp/ip
+|
+solaris (sshd)
+|
+| pty
+|
+shell (sh / bash)
+|
++-- ls
++-- vi
++-- gcc</pre>
+    <p>tty : 터미널 장치 인터페이스<br>
+      pty : 소프트웨어로 구현된 가상 터미널<br>
+      term : 터미널 기능을 나타내는 환경 변수<br>
+      shell : 서버에서 명령어 해석 및 프로그램 실행</p>
+
+    <h3>6. packet analysis</h3>
+    <p>wireshark : 패킷 캡처 및 분석<br>
+      telnet : 일반적인 평문 세션의 데이터 관찰 가능<br>
+      ssh : 암호화된 페이로드는 직접 해석 불가<br>
+      ip / tcp 헤더 : 주소, 포트 등은 관찰 가능</p>
+    <pre>wireshark display filter
+
+tcp.port == 22
+tcp.port == 23
+ip.addr == 192.0.2.10</pre>
+    <p class="small">※ 패킷 분석은 본인 소유 또는 허가된 네트워크에서만 수행</p>
+
+    <h3>7. telnet vs ssh</h3>
+    <table class="unix-table">
+      <thead>
+        <tr>
+          <th>item</th>
+          <th>telnet</th>
+          <th>ssh</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>protocol</td>
+          <td>telnet</td>
+          <td>secure shell</td>
+        </tr>
+        <tr>
+          <td>default port</td>
+          <td>tcp 23</td>
+          <td>tcp 22</td>
+        </tr>
+        <tr>
+          <td>encryption</td>
+          <td>no</td>
+          <td>yes</td>
+        </tr>
+        <tr>
+          <td>server auth.</td>
+          <td>기본 제공 안 함</td>
+          <td>host key</td>
+        </tr>
+        <tr>
+          <td>user auth.</td>
+          <td>일반적으로 비밀번호</td>
+          <td>password / public key</td>
+        </tr>
+        <tr>
+          <td>usage</td>
+          <td>legacy / testing</td>
+          <td>secure remote access</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>ssh : 원격 시스템 관리에 권장<br>
+      telnet : 레거시 환경 또는 허가된 실습 환경에서 사용</p>
+    <p class="section-top"><a href="#top">↑ top</a></p>
+  </section>
+
+  <section id="network-basics">
+    <h2>-- network basics</h2>
+    <hr>
+    <h3>01. addressing</h3>
+    <p>ip address : 네트워크에서 호스트를 식별하는 주소<br>
+      mac address : 링크 계층에서 사용하는 주소<br>
+      port : 호스트 내부의 통신 서비스 식별<br>
+      socket : 통신 종단점</p>
+    <pre>$ ifconfig -a
+$ netstat -an
+$ hostname</pre>
+    <p>ifconfig -a : 네트워크 인터페이스 및 주소 확인<br>
+      netstat -an : 네트워크 연결 및 포트 상태 확인<br>
+      hostname : 현재 시스템의 호스트 이름 출력</p>
+
+    <h3>02. dns lookup</h3>
+    <p>dns : 도메인 이름을 ip 주소 등의 정보로 해석<br>
+      a : ipv4 주소<br>
+      aaaa : ipv6 주소<br>
+      cname : 다른 도메인 이름에 대한 별칭<br>
+      mx : 메일 서버<br>
+      ns : 권한 있는 네임서버</p>
+    <pre>$ nslookup example.com
+$ nslookup -type=mx example.com
+$ nslookup -type=ns example.com</pre>
+
+    <h3>03. connectivity</h3>
+    <pre>$ ping example.com
+$ ping -s example.com
+$ traceroute example.com</pre>
+    <p>ping : icmp echo를 이용한 도달성 확인<br>
+      rtt : 왕복 시간 (round-trip time)<br>
+      ttl : 패킷의 홉 수 제한<br>
+      traceroute : 목적지까지 거치는 라우터 경로 조사</p>
+    <p class="small">※ solaris 10의 ping은 linux와 옵션 및 기본 동작이 다를 수 있음. ping -s는 연속 측정에 사용하며 ctrl+c로 종료.</p>
+
+    <h3>04. tcp connection</h3>
+    <pre>client                      server
+
+SYN -----------------------&gt;
+&lt;------------------- SYN+ACK
+ACK -----------------------&gt;
+
+connection established</pre>
+    <p>syn : 연결 요청<br>
+      syn+ack : 요청 수락 및 응답<br>
+      ack : 연결 확인<br>
+      tcp : 신뢰성 있는 바이트 스트림 제공</p>
+
+    <h3>05. http request</h3>
+    <pre>GET /index.html HTTP/1.1
+Host: example.com
+
+HTTP/1.1 200 OK
+Content-Type: text/html</pre>
+    <p>get : 리소스 요청<br>
+      host : 요청 대상 호스트 지정<br>
+      200 : 요청 성공<br>
+      301 / 302 : 리다이렉션<br>
+      403 : 접근 거부<br>
+      404 : 리소스를 찾을 수 없음<br>
+      500 : 서버 내부 오류</p>
+
+    <h3>06. browser to server</h3>
+    <pre>browser
+|
+| dns lookup
+v
+server ip
+|
+| tcp connection
+v
+web server (apache)
+|
+| http request
+v
+index.html
+|
+| http response
+v
+browser</pre>
+    <p>https에서는 tcp 연결 이후 tls 협상으로 보안 채널을 형성한 다음 http 메시지를 전송한다.</p>
+
+    <h3>07. access log monitoring</h3>
+    <pre>$ tail -f /var/apache/logs/access_log</pre>
+    <p>apache access_log : 웹서버 접속 기록<br>
+      브라우저에서 홈페이지 새로고침<br>
+      요청 url / http 상태 코드 / 접속 시간 확인<br>
+      ctrl+c : 로그 감시 종료</p>
+
+    <h3>08. wireshark</h3>
+    <pre>dns
+tcp
+http
+tcp.port == 443
+tcp.flags.syn == 1
+ip.addr == 192.0.2.10</pre>
+    <p>capture filter : 캡처할 패킷을 사전에 선택<br>
+      display filter : 이미 캡처된 패킷 중 표시할 패킷 선택<br>
+      https : 일반적으로 암호화된 http 내용은 직접 확인 불가</p>
+    <p class="section-top"><a href="#top">↑ top</a></p>
+  </section>
+
+  <section id="network-notes">
+    <h2>notes</h2>
+    <hr>
+    <h3>#ping success != http success</h3>
+    <pre>ping이 성공했다고 해서 웹사이트에 정상적으로 접속할 수 있는 것 x 
+ping은 주로 icmp echo 메시지를 이용해 목적지 호스트의 도달성과
+응답 시간을 확인하는 명령어. 반면 웹사이트에 접속하려면
+dns를 통한 주소 해석, tcp 연결, http 요청과 응답 등의 과정이
+정상적으로 이루어져야 함.  https에서는 tls 연결도 필요. 
+따라서 ping에 성공하더라도 웹서버가 실행 중이지 않거나,
+포트가 차단되어 있거나, tls 연결에 문제가 있다면
+브라우저에서는 웹페이지가 열리지 않을 수 있음</pre>
+
+    <h3>02. 404 != connection failure</h3>
+    <p>404 not found는 서버에 접속하지 못했다는 의미가 아니다.
+      클라이언트의 http 요청에 대해 서버가 해당 리소스를 찾을 수 없다는
+      응답을 반환한 것이다. 즉, http 통신 자체는 이루어진 상태이다.
+      반면 connection refused는 일반적으로 tcp 연결 요청이 거부된
+      경우이며, timeout은 정해진 시간 안에 필요한 응답을 받지 못한
+      경우를 의미한다. 따라서 웹페이지가 열리지 않는다는 현상만으로
+      원인을 판단할 수 없으며, 연결 단계와 http 응답 상태를 구분해야 한다.</p>
+
+    <h3>03. localhost &amp; loopback</h3>
+    <p>localhost는 일반적으로 현재 사용 중인 컴퓨터 자신을 가리키는
+      호스트 이름이다. 127.0.0.1은 ipv4의 루프백 주소이며,
+      ::1은 ipv6의 루프백 주소이다. 루프백 주소를 이용한 통신은
+      외부 네트워크를 거치지 않고 자신의 시스템 내부에서 처리된다.
+      따라서 서버에서 localhost로 접속하는 것과 다른 컴퓨터에서
+      서버의 ip 주소로 접속하는 것은 서로 다르다.
+      서버가 루프백 주소에서만 연결을 수신하도록 설정되어 있다면,
+      같은 컴퓨터에서는 접속할 수 있어도 외부에서는 접속할 수 없다.</p>
+    <p class="section-top"><a href="#top">↑ top</a></p>
+  </section>
+
+  <footer class="network-footer">
+    <hr>
+    <form id="network-search" action="https://www.google.com/search" method="get" target="_blank">
+      <label for="network-query">google search :</label>
+      <input id="network-query" name="q" type="search" size="32" required>
+      <select id="network-scope" aria-label="검색 범위">
+        <option value="web">web</option>
+        <option value="site">unix107 </option>
+      </select>
+      <button type="submit">search</button>
+    </form>
+    <p class="small">※ 117.17.198.24/~unix107/ site -- google에 색인된 페이지만 검색할 수 있음.</p>
+    <p><a href="chapters/ch01.html">back to ch01</a> / <a href="#top">top</a></p>
+  </footer>
+
+  <script>
+    document.getElementById('network-search').addEventListener('submit', function (event) {
+      var scope = document.getElementById('network-scope').value;
+      var query = document.getElementById('network-query');
+      if (scope !== 'site') return;
+
+      var path = window.location.pathname;
+      var slash = path.lastIndexOf('/');
+      var base = path.slice(0, slash + 1);
+      var site = window.location.host + base;
+      if (!window.location.host || window.location.protocol === 'file:') {
+        event.preventDefault();
+        alert('this site 검색은 웹서버 주소로 접속했을 때 사용할 수 있습니다.');
+        return;
+      }
+      query.value = 'site:' + site + ' ' + query.value.trim();
+    });
+  </script>
+</body>
+
+</html>

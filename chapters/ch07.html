@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ch07 - 파일 검색 (grep / find)</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+  <nav><a href="../index.html">home</a> / <a href="../unix.html">unix</a> / <a href="../network.html">network</a> / <a
+      href="../index.html#blog">blog</a></nav>
+  <p><img src="https://man7.org/icons/folder.gif" alt="[DIR]"> <a href="../unix.html">../unix</a></p>
+
+  <h1>ch07- 파일 검색 (grep / find)</h1>
+  <hr>
+
+  <h2># grep : 파일 내용 검색</h2>
+  <pre>
+grep [옵션] 패턴 파일...
+
+-i    대소문자 무시
+-n    줄 번호 출력
+-v    패턴이 없는 줄 출력
+-c    일치하는 줄 수
+-l    패턴이 있는 파일 이름만
+-w    단어 단위로 일치
+</pre>
+
+  <pre>
+grep.dat
+-------------------------
+UNIX 12345
+unix+ 123
+system admin
+Network 5
+root other sh
+sjyoun prof ksh
+jongwon prof KSH
+ROOT other csh
+ck07555 student ksh
+CK08777 student bash
+</pre>
+
+  <pre>
+$ grep unix grep.dat        # unix+ 123
+$ grep -i unix grep.dat     # UNIX 12345 / unix+ 123
+$ grep -n unix grep.dat     # 2:unix+ 123
+$ grep -c 123 grep.dat      # 2
+$ grep -w 123 grep.dat      # unix+ 123 (12345는 제외)
+$ grep -l unix *            # grep.dat
+$ grep -ni 123 grep.dat
+</pre>
+
+  <h2># 정규 표현식</h2>
+  <pre>
+^      줄의 시작       '^root'      root로 시작
+$      줄의 끝         'sh$'        sh로 끝남
+.      아무 한 글자     'r..t'       r??t
+[ ]    괄호 안 한 글자  '[Pp]attern'
+[^ ]   괄호 밖 한 글자  '[^c]sh'     csh 제외한 ?sh
+*      앞 글자 0회 이상 'oo*'        o가 1개 이상
+</pre>
+  <p>패턴은 셸이 먼저 해석하지 않도록 작은따옴표 처리</p>
+
+
+  <h2># find : 파일 검색</h2>
+  <pre>
+[검색조건]
+-name 'filename'     이름 (*, ? 는 따옴표 안에)
+-type f|d|l     파일 종류
+-user ID        소유자
+-perm 644       권한 (8진수)
+-size +n        크기 (n x 512byte)
+-mtime -n|n|+n  수정 시간 (일 단위)
+-atime -n|n|+n  접근 시간
+-newer file     file보다 나중에 수정
+[동작]
+-print          경로 출력 (기본)
+-ls             ls -l 형식 출력
+-exec cmd {} \;  찾은 파일마다 명령 실행
+-ok   cmd {} \;  실행 전에 y/n 확인
+
+조건 결합 : -a (and, 생략 가능) / -o (or) / ! (not)
+</pre>
+
+  <h2># which : 명령 위치</h2>
+  <pre>
+$ which ls
+$ which make                 # 없으면 no make in ...
+$ echo $PATH
+$ PATH=$PATH:/usr/ccs/bin
+$ which make
+</pre>
+  <p>which는 PATH에 등록된 디렉터리에서만 찾음</p>
+
+  <hr>
+  <a href="ch06.html">previous: ch06</a> |
+  <a href="../unix.html">index of /unix</a> |
+  <a href="ch08.html">next: ch08</a>
+</body>
+
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>CH02 - Directories & Paths</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+
+  <nav>
+    <a href="../index.html">Home</a> /
+    <a href="../unix.html">Unix</a> /
+    <a href="../network.html">Network</a> /
+    <a href="../index.html#blog">Blog</a>
+  </nav>
+
+  <p>
+    <img src="https://man7.org/icons/folder.gif" alt="[DIR]">
+    <a href="../unix.html">../Unix</a>
+  </p>
+
+  <h1>ch02 - 디렉토리 & 경로</h1>
+  <hr>
+
+  <h2># 계층적 파일 시스템</h2>
+
+  <p>
+    UNIX : /를 루트로 하는 계층적 트리 파일 시스템<br>
+    directory : 파일 이름과 inode를 연결하는 특수한 파일<br>
+    pathname : 파일 또는 디렉터리의 위치를 나타내는 경로<br>
+    하나의 디렉토리에 파일과 하위 디렉토리 저장 가능
+  </p>
+
+  <pre>
+/
+|-- bin      # 기본 명령어 실행 파일
+|-- dev      # 장치 파일
+|-- etc      # 시스템 설정 파일
+|-- home     # 사용자 홈 디렉터리
+|-- tmp      # 임시 파일
+|-- usr      # 사용자 명령어 및 프로그램, 라이브러리
+|-- var      # 로그 및 수시로 변경되는 데이터
+</pre>
+
+  <p>
+    / : 루트 디렉터리<br>
+    . : 현재 디렉터리<br>
+    .. : 부모 디렉터리<br>
+    ~ : 홈 디렉터리 (셸에서 확장)<br>
+    $HOME : 사용자 홈 디렉터리 경로
+  </p>
+
+
+  <h2># abs / rel path</h2>
+
+  <p>
+    absPath: /로 시작 / 현재 위치와 무관<br>
+    relPath : 현재 작업 디렉터리 기준<br>
+    working dir : 프로세스가 기준으로 사용하는 디렉터리
+  </p>
+
+  <pre>
+$ pwd
+$ cd /usr/bin
+$ pwd
+
+$ cd ../..
+$ pwd
+
+$ cd /tmp
+$ ls .
+$ ls ..
+</pre>
+
+  <p>
+    /usr/bin : 절대 경로<br>
+    ../.. : 부모의 부모 디렉터리<br>
+    ./file : 현재 디렉터리의 파일<br>
+    ../file : 부모 디렉터리의 파일
+  </p>
+
+  <h2># pwd / cd</h2>
+
+  <pre>
+$ pwd                  # 현재 디렉터리 확인
+$ cd                   # 홈 디렉터리
+$ cd ~                 # 홈 디렉터리
+$ cd "$HOME"           # 홈 디렉터리
+$ cd /                 # 루트 디렉터리
+$ cd ..                # 부모 디렉터리
+$ cd .                 # 현재 디렉터리
+$ cd -                 # 직전 디렉터리 (지원 셸)
+$ cd /tmp              # 절대 경로 이동
+</pre>
+
+  <p>
+    pwd : Print Working Directory<br>
+    cd : Change Directory<br>
+    cd 명령은 현재 셸의 작업 디렉터리를 변경<br>
+    cd - : OLDPWD에 저장된 이전 디렉터리로 이동 (Bash 등)
+  </p>
+
+  <h2># ls - List Directory Contents</h2>
+
+  <pre>
+$ ls
+$ ls -l
+$ ls -a
+$ ls -la
+$ ls -ld .
+$ ls -i
+$ ls -R
+$ ls -F
+$ ls /etc
+</pre>
+
+  <p>
+    -l : 상세 정보 (long format)<br>
+    -a : 숨김 파일 포함<br>
+    -d : 디렉터리 자체 표시<br>
+    -i : inode 번호 출력<br>
+    -R : 하위 디렉터리까지 재귀 출력<br>
+    -F : 파일 종류에 따른 표시 문자 추가
+  </p>
+
+  <h3>ls -l Output</h3>
+
+  <pre>
+drwxr-xr-x  2 unix107 staff 512 Oct 20  test
+</pre>
+
+  <p>
+    d : 디렉터리 (- 일반 파일 / l 심벌릭 링크)<br>
+    rwxr-xr-x : 소유자 / 그룹 / 기타 사용자 권한<br>
+    2 : 링크 수<br>
+    unix107 : 소유자 / staff : 소유 그룹<br>
+    512 : 크기 (byte)<br>
+    Oct 20 : 최종 수정 시간<br>
+    test : 파일 또는 디렉터리 이름
+  </p>
+
+  <p>
+    ls -l test : test 디렉터리 내부 목록<br>
+    ls -ld test : test 디렉터리 자체 정보
+  </p>
+
+  <h2># mkdir / rmdir</h2>
+
+  <pre>
+$ mkdir test
+$ mkdir dir1 dir2
+$ mkdir -p a/b/c
+$ ls -R a
+
+$ rmdir test
+$ rmdir dir1 dir2
+$ rmdir -p a/b/c
+</pre>
+
+  <p>
+    mkdir : 디렉터리 생성<br>
+    -p : 존재하지 않는 부모 디렉터리도 생성<br>
+    rmdir : 비어 있는 디렉터리만 삭제<br>
+    rmdir -p : 빈 부모 디렉터리까지 순차 삭제<br>
+    rm -r : 하위 파일을 포함해 재귀적으로 삭제 (주의)
+  </p>
+
+  <h2># search : which / whereis / find</h2>
+
+  <pre>
+$ which ls
+$ whereis ls
+
+$ find . -name '*.txt'
+$ find . -type f
+$ find . -type d
+$ find /tmp -name 'test*'
+</pre>
+
+  <p>
+    which : PATH에서 실행 명령어 검색<br>
+    whereis : 명령어 관련 실행 파일, 매뉴얼 등의 위치 검색<br>
+    find : 지정한 디렉터리 트리를 재귀 탐색<br> -- ch07
+    -name : 파일 이름 조건<br>
+    -type f : 일반 파일 / -type d : 디렉터리
+  </p>
+
+  <p>
+    PATH : 명령어 실행 파일을 검색하는 디렉터리 목록<br>
+    find의 검색 시작 경로와 PATH 환경 변수는 서로 다른 개념
+  </p>
+
+  <h2># echo / banner / write</h2>
+
+  <pre>
+$ echo Hello UNIX
+$ echo "$HOME"
+$ echo "$PATH"
+$ echo "$TERM"
+
+$ echo hello > memo.txt
+$ echo unix >> memo.txt
+$ cat memo.txt
+
+$ banner UNIX107
+$ who
+$ tty
+$ write USER pts/5
+Hello UNIX
+Ctrl+D
+
+$ banner UNIX107 | /usr/sbin/wall
+</pre>
+
+  <p>
+    echo : 문자열 및 변수 값 출력<br>
+    &gt; : 출력 덮어쓰기 / &gt;&gt; : 파일 끝에 추가<br>
+    banner : 큰 문자 출력<br>
+    write : 특정 사용자의 터미널에 메시지 전송<br>
+    wall : 로그인 사용자 전체에 메시지 전송<br>
+    who / tty : 사용자 접속 및 터미널 정보 확인
+  </p>
+
+
+
+
+  <hr>
+
+  <a href="ch01.html">Previous: CH01</a> |
+  <a href="unix.html">Index of /unix</a> |
+  <a href="ch03.html">Next: CH03</a>
+
+</body>
+
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ch10 - 인터넷과 통신 명령</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+  <nav><a href="../index.html">home</a> / <a href="../unix.html">unix</a> / <a href="../network.html">network</a> / <a
+      href="../index.html#blog">blog</a></nav>
+  <p><img src="https://man7.org/icons/folder.gif" alt="[DIR]"> <a href="../unix.html">../unix</a></p>
+
+  <h1>ch10. 인터넷과 통신 명령</h1>
+  <hr>
+
+  <h2># 사용자 간 직접 통신</h2>
+  <pre>
+write   특정 사용자에게 메시지 전송
+wall    접속 사용자 전체에게 메시지 전송
+talk    사용자 간 실시간 양방향 대화
+mesg    메시지 수신 허용/거부
+
+$ who                       # 접속 사용자 확인
+$ tty                       # 현재 터미널 확인
+$ write user1 pts/2         # 특정 터미널에 전송
+Hello!
+Ctrl+D                      # 입력 종료
+
+$ echo "Hello" | write user1
+$ echo "Notice" | wall      # 전체 메시지 전송
+</pre>
+
+  <h2># /usr/sbin/wall</h2>
+  <pre>
+$ wall
+wall: not found         # 일반 사용자의 PATH에 /usr/sbin이 없음
+|
+$ which wall            # no wall in /usr/bin ...
+$ ls -l /usr/sbin/wall  # 실제 위치
+$ echo $PATH
+|
+$ /usr/sbin/wall        # 절대 경로로 실행
+|
+$ banner UNIX107 | /usr/sbin/wall    # 파이프로 입력
+$ /usr/sbin/wall msg.txt             # 파일 내용 전송
+</pre>
+  <p class="small">/usr/sbin에는 관리용 명령이 모여 있어서 일반 사용자의 PATH에 보통 포함되지 않음. <br>
+    자주 쓴다면
+    <code>PATH=$PATH:/usr/sbin</code> 추가 (ch07 which / PATH)
+  </p>
+  <p class="small"> 일반 사용자가 wall을 쓰려면 tty 그룹 권한이 필요할 수 있음</p>
+
+  <h2># mailx</h2>
+  <pre>
+메일 서버          메일 서비스를 제공하는 시스템
+메일 클라이언트    메일 서비스를 요청하는 프로그램
+
+SMTP    메일 전송
+POP3    서버에 저장된 메일 가져오기
+IMAP    서버의 메일을 동기화하여 관리
+
+mailx [옵션] [이메일 주소]
+-s      제목(subject) 지정
+|
+$ mailx -s "Hello" unix107
+Hello, this is a test mail.
+Ctrl+D
+|
+$ echo "Hello" | mailx -s "Test" unix107
+$ mailx -s "Test" unix107 &lt; a.txt
+$ mailx                     # 수신 메일 확인
+</pre>
+
+  <h5>[ 메일 저장 구조 ] </h5>
+  <pre>
+메일 도착
+    |
+/var/mail/사용자명          시스템 수신 우편함
+    |
+    |
+mailx                       메일 읽기 및 관리
+    |
+    +--- d : 삭제 표시
+    |
+    +--- s : 별도 파일에 저장
+    |
+    +--- q : 변경 사항 반영 후 종료
+    |        |
+    |        v
+    |      ~/mbox           개인 메일박스
+    |
+    +--- x : 변경 사항 반영 없이 종료
+</pre>
+  <p class="small">기본 설정에서 읽은 메일은 q로 종료할 때
+    홈 디렉터리의 mbox 파일로 이동.
+    읽지 않은 메일은 수신 우편함에</p>
+
+  <h3>mailx 내부 명령어</h3>
+  <pre>                                           $ mailx
+번호       해당 번호의 메일 읽기            ? 1
+Enter      다음 메일 읽기                   
+h          메일 헤더 목록 출력              ? h
+d [번호]   메일 삭제 표시                   ? d 1
+u 번호     삭제 표시 취소                   ? u 1
+r          답장 보내기              
+s 파일명   메일을 지정한 파일에 저장        ? s 1 mail.txt
+q          변경 사항 반영 후 종료           ? q
+x          변경 사항 반영 없이 종료         ? x
+?          내부 명령어 도움말
+
+$ cat ~/mbox
+$ mailx -f ~/mbox           # 보관된 메일 확인
+</pre>
+
+  <h2># 호스트와 개인 정보 확인</h2>
+  <pre>
+hostname    현재 시스템의 호스트 이름
+nslookup    DNS 정보 조회
+ping        네트워크 응답 확인
+|
+$ hostname
+$ nslookup www.example.com
+$ nslookup 8.8.8.8          # 역방향 DNS 조회
+
+$ nslookup                  # 대화형 모드
+&gt; www.example.com
+&gt; set type=mx
+&gt; example.com
+&gt; exit
+
+$ ping localhost
+$ ping www.example.com
+$ ping -s www.example.com   # Solaris 연속 ping
+Ctrl+C
+</pre>
+
+  <h2># 파일 송수신 : ftp</h2>
+  <pre>
+FTP : File Transfer Protocol
+
+local (client)           remote (server)
+     |                         |
+     |-------- put ----------&gt; |
+     |&lt;------- get ----------- |
+     |                         |
+
+제어 연결 : TCP 21번 포트
+데이터 연결 : 전송 모드에 따라 달라짐
+
+$ ftp localhost
+$ ftp hostname
+$ ftp IP주소
+</pre>
+
+  <pre>
+<b>[ftp 내부 명령어]</b>
+명령어          기능
+----------------------------------------
+open 호스트     FTP 서버 접속
+close           현재 서버 연결 종료
+quit            FTP 프로그램 종료
+
+pwd             원격 디렉터리 위치
+cd              원격 디렉터리 변경
+ls              원격 파일 목록
+dir             원격 파일 상세 목록
+
+!pwd            로컬 디렉터리 위치
+lcd             로컬 디렉터리 변경
+!ls             로컬 파일 목록
+
+get             파일 다운로드
+put             파일 업로드
+mget            여러 파일 다운로드
+mput            여러 파일 업로드
+
+ascii           텍스트 전송 모드
+binary          바이너리 전송 모드
+prompt          파일별 전송 확인 ON/OFF
+hash            전송 진행 표시 ON/OFF
+status          현재 FTP 설정 확인
+?               내부 명령어 도움말
+</pre>
+
+  <h3>get / put</h3>
+  <p class="small">get은 원격에서 로컬로, put은 로컬에서 원격으로</p>
+  <pre>
+get 원격파일 [로컬파일]
+put 로컬파일 [원격파일]
+
+ftp&gt; get a.txt
+ftp&gt; get a.txt copy.txt
+
+ftp&gt; put b.txt
+ftp&gt; put b.txt backup.txt
+
+ftp&gt; mget *.txt
+ftp&gt; mput *.txt
+</pre>
+
+  <h3>prompt / hash</h3>
+  <pre>
+ftp&gt; prompt
+Interactive mode off.
+
+ftp&gt; mget *.txt             # 개별 확인 없이 다운로드
+
+ftp&gt; prompt
+Interactive mode on.
+
+ftp&gt; hash
+Hash mark printing on.
+
+ftp&gt; get large.tar
+########################
+</pre>
+  <p class="small">prompt와 hash는 실행할 때마다 설정이 전환 == 토글
+    hash는 일정량의 데이터가 전송될 때마다 # 출력</p>
+
+  <h3>Anonymous FTP</h3>
+  <pre>
+일반 사용자 계정 없이 공개 파일에 접근하는 FTP
+
+Name: anonymous
+Password: 이메일 주소 등
+</pre>
+  <p class="small">일반 FTP는 계정 정보와 데이터를 암호화하지 않음.
+    실제 서비스에서는 SFTP 또는 FTPS를 사용</p>
+
+  <hr>
+  <a href="ch09.html">previous: ch09</a> |
+  <a href="../unix.html">index of /unix</a> |
+  <a href="ch12.html">next: ch12</a>
+</body>
+
+</html>

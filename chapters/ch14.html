@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ch14 - 시스템 관리 기초</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+  <nav><a href="../index.html">home</a> / <a href="../unix.html">unix</a> / <a href="../network.html">network</a> / <a
+      href="../index.html#blog">blog</a></nav>
+  <p><img src="https://man7.org/icons/folder.gif" alt="[DIR]"> <a href="../unix.html">../unix</a></p>
+
+  <h1>ch14- 시스템 관리 기초</h1>
+  <hr>
+  <p class="small">대부분 root 권한이 필요한 명령</p>
+
+  <h2># 시스템 관리자 (root)</h2>
+  <pre>
+root : UID 0, 모든 권한, 프롬프트 #
+
+사용자 관리      useradd, userdel
+소프트웨어       pkgadd / pkg
+보안             chmod, chown
+백업             tar
+자원 감시        ps, prstat, df
+서비스 / 장애    svcs, svcadm
+
+$ su              # root로 전환 (현재 디렉터리 유지)
+$ su -            # root의 로그인 환경으로
+# exit
+</pre>
+  <p>root로 직접 로그인하지 말고, 일반 계정으로 접속한 뒤 su로 전환하는 편이 안전</p>
+
+  <h2># 부팅과 종료</h2>
+  <pre>
+부팅 순서
+BootPROM   하드웨어 검사, 부팅 장치 찾기
+boot       커널 로드
+kernel     커널 초기화
+init       서비스 시작 -> 로그인
+
+# shutdown -y -g 60 -i 0 "system down"
+-y     확인 생략
+-g n   n초 후 종료
+-i 0   종료 (5 전원 끔, 6 재부팅)
+# sync    메모리 내용을 디스크에 기록
+</pre>
+
+  <h2># 사용자 계정</h2>
+  <pre>
+/etc/passwd
+unix107:x:101:10:student:/export/home/unix107:/bin/bash
+로그인ID : 비밀번호(x) : UID : GID : 설명 : 홈 : 로그인 셸
+
+비밀번호  실제 값은 /etc/shadow (root만 읽기)
+UID       0~99 시스템용, 100~ 일반 사용자
+GID       기본 그룹 (/etc/group)
+</pre>
+
+  <pre>
+# useradd -u 200 -g 10 -d /export/home/user2 -m -s /bin/bash -c "test" user2
+# passwd user2
+# usermod -s /bin/ksh user2       # 셸 변경
+# usermod -l user3 user2          # 로그인 ID 변경
+# userdel -r user3                # 홈 디렉터리까지 삭제
+
+-u UID   -g 기본 그룹   -G 보조 그룹
+-d 홈    -m 홈 생성     -s 셸   -c 설명
+</pre>
+
+  <pre>
+# wall                    # 접속자 전체에게 메시지
+# wall -g other letter    # other 그룹에게 파일 내용
+/etc/motd                 # 로그인할 때 보이는 공지 (vi로 편집)
+</pre>
+
+  <h2># 그룹</h2>
+  <pre>
+/etc/group
+staff::10:user1,user2
+그룹 이름 : 비밀번호 : GID : 보조 그룹 사용자 목록
+
+# groupadd -g 300 unixclass
+# groupmod -n unix unixclass      # 이름 변경
+# groupdel unix
+</pre>
+
+  <h2># root 비밀번호 복구</h2>
+  <pre>
+(콘솔/가상 머신에서만 가능, 원격 불가)
+1. 설치 CD/DVD로 부팅 -> shell
+2. 디스크를 마운트
+3. /etc/shadow에서 root의 비밀번호 필드를 비움
+4. 언마운트 -> halt -> 하드 디스크로 재부팅
+5. passwd root 로 새 비밀번호 설정
+</pre>
+  <h2># 서비스 (SMF)</h2>
+  <pre>
+$ svcs                    # 동작 중인 서비스
+$ svcs -a                 # 전체
+$ svcs -x                 # 문제가 있는 서비스와 원인
+$ svcs -l ssh             # 상세 정보
+$ svcs -p ssh             # 관련 프로세스
+
+# svcadm enable ftp
+# svcadm disable ftp
+# svcadm restart ssh
+</pre>
+
+  <h2># 패키지 / 네트워크</h2>
+  <pre>
+Solaris 10                 Solaris 11
+pkginfo | more             pkg list
+pkginfo -l 패키지          pkg info 패키지
+pkgadd -d 파일             pkg install 패키지
+                        pkg search 패턴
+
+$ ifconfig -a              # 인터페이스 / IP 주소
+$ netstat -rn              # 라우팅 테이블
+                        (Solaris 11 : ipadm show-addr)
+</pre>
+
+  <h2>실습- 조회만 하기</h2>
+  <pre>
+$ id
+$ grep unix107 /etc/passwd
+$ grep staff /etc/group
+$ ls -l /etc/passwd /etc/shadow    # 권한 차이 확인
+$ cat /etc/motd
+$ who -b
+$ svcs | more
+$ svcs -x
+$ svcs -l ssh
+$ pkginfo | wc -l
+$ ifconfig -a
+$ df -h
+</pre>
+
+  <hr>
+  <a href="ch13.html">previous: ch13</a> |
+  <a href="../unix.html">index of /unix</a>
+</body>
+
+</html>

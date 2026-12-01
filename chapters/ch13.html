@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ch13 - 배시 셸 프로그래밍</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+  <nav><a href="../index.html">home</a> / <a href="../unix.html">unix</a> / <a href="../network.html">network</a> / <a
+      href="../index.html#blog">blog</a></nav>
+  <p><img src="https://man7.org/icons/folder.gif" alt="[DIR]"> <a href="../unix.html">../unix</a></p>
+
+  <h1>ch13 - 배시 셸 프로그래밍</h1>
+  <hr>
+
+  <pre>
+[ 셸 스크립트 : 셸이 해석하여 실행하는 프로그램 ]
+
+명령어 해석 및 검색 순서
+    |
+    |--- 앨리어스     alias
+    |--- 예약어       if, while, until
+    |--- 함수
+    |--- 내장 명령    cd, echo, read
+    |--- 외부 명령    PATH에 존재하는 실행 파일
+  </pre>
+
+  <h2>01. 스크립트 작성 및 실행</h2>
+  <pre>
+$ vi test_script
+
+#!/usr/bin/bash
+# 첫 번째 스크립트
+echo "Hello Unix World."
+pwd
+
+$ chmod u+x test_script
+$ ./test_script
+  </pre>
+
+  <pre>
+#!    셔뱅 : 스크립트를 해석할 프로그램 지정
+#     주석
+
+$ ./test_script       # 실행 권한 필요, 셔뱅에 따라 실행
+$ bash test_script    # 배시로 해석, 실행 권한 불필요
+$ . ./test_script     # 현재 셸에서 실행
+
+#!/usr/bin/bash       배시 셸로 해석
+#!/usr/bin/more       파일 내용 출력
+#!/usr/bin/rm         파일 자체 삭제
+  </pre>
+
+  <p class="small">셔뱅은 반드시 셸일 필요는 없음. . 명령으로 실행하면 변수 및 환경 변경이 현재 셸에 반영됨.</p>
+
+  <h3># exit / 종료 상태값</h3>
+  <pre>
+$ vi test_exit
+
+#!/usr/bin/bash
+WHATEVER=2020
+exit $WHATEVER
+
+$ bash test_exit
+$ echo $?
+228
+
+0        정상 종료
+1~255    오류 또는 사용자 정의 상태값
+
+종료 상태값 : 8비트 (0~255)
+2020 % 256 = 228
+  </pre>
+
+  <p class="small">$?는 직전 명령어의 종료 상태값. 새로운 명령을 실행하면 갱신됨.</p>
+
+  <h2>02. 변수 사용하기</h2>
+  <pre>
+$ NAME=unix
+$ echo $NAME
+$ echo "${NAME}_shell"    # unix_shell
+$ export NAME            # 환경 변수로 설정
+$ NAME=""                # 빈 문자열
+$ unset NAME             # 변수 정의 해제
+
+$ TODAY=$(date)          # 명령어 치환
+$ TODAY=`date`
+$ echo "$TODAY"
+  </pre>
+
+  <h3># 변수 확장</h3>
+  <pre>
+${var:-word}    기본값 사용
+${var:=word}    기본값 대입
+${var:+word}    대체값 사용
+${var:?word}    오류 메시지
+
+: 있음    미정의 또는 빈 문자열 검사
+: 없음    미정의 상태만 검사
+
+변수 상태        미정의    빈 문자열    값 존재
+------------------------------------------------
+${var-word}      word      ""           기존 값
+${var:-word}     word      word         기존 값
+
+${var=word}      word*     ""           기존 값
+${var:=word}     word*     word*        기존 값
+
+${var+word}      ""        word         word
+${var:+word}     ""        ""           word
+
+${var?word}      오류      ""           기존 값
+${var:?word}     오류      오류         기존 값
+
+* 실제 변수에 값 대입
+각 표현식은 독립적으로 실행
+  </pre>
+
+  <pre>
+$ unset NAME
+$ echo ${NAME:-UNIX}     # UNIX
+$ echo $NAME             # 빈 줄
+
+$ echo ${NAME:=LINUX}    # LINUX
+$ echo $NAME             # LINUX
+
+$ echo ${NAME:+SOLARIS}  # SOLARIS
+$ echo $NAME             # LINUX
+  </pre>
+
+  <h3># 문자열 처리</h3>
+  <pre>
+${var#패턴}     앞부분 최단 일치 제거
+${var##패턴}    앞부분 최장 일치 제거
+${var%패턴}     뒷부분 최단 일치 제거
+${var%%패턴}    뒷부분 최장 일치 제거
+${#var}         문자열 길이
+
+# / ##                     % / %%
+  |                           |
+  v                           v
+  /usr/local/bin/hello.tar.gz
+  앞에서 제거        뒤에서 제거
+
+기호 1개 : 최단 일치
+기호 2개 : 최장 일치
+  </pre>
+
+  <pre>
+$ NAME=hello.tar.gz
+
+$ echo ${NAME#*.}       # tar.gz
+$ echo ${NAME##*.}      # gz
+$ echo ${NAME%.*}       # hello.tar
+$ echo ${NAME%%.*}      # hello
+$ echo ${#NAME}         # 12
+
+$ path1=/usr/local/bin:/usr/bin:/bin
+
+$ echo ${path1#*:}      # /usr/bin:/bin
+$ echo ${path1##*:}     # /bin
+$ echo ${path1%:*}      # /usr/local/bin:/usr/bin
+$ echo ${path1%%:*}     # /usr/local/bin
+  </pre>
+
+  <p class="small">문자열 처리 후에도 기존 변수 값은 유지됨. 패턴은 정규표현식이 아닌 셸 패턴.</p>
+
+  <h3># 위치 매개변수 / 특수 매개변수</h3>
+  <pre>
+$ ./test_arg unix linux solaris
+      |       |     |      |
+      $0      $1    $2     $3
+
+$0      스크립트 이름
+$1~$9   전달받은 인자
+${10}   열 번째 인자
+$#      인자 개수
+$*      전체 인자
+$@      전체 인자
+$$      현재 셸의 PID
+$!      마지막 백그라운드 작업의 PID
+$?      직전 명령의 종료 상태값
+  </pre>
+
+  <pre>
+$ vi test_arg
+
+#!/usr/bin/bash
+echo "파일명 : $0"
+echo "첫째 인자 : $1"
+echo "인자 개수 : $#"
+echo "전체 인자 : $*"
+echo "전체 인자 : $@"
+
+$ bash test_arg "hello unix" solaris
+  </pre>
+
+  <pre>
+"$*"    "hello unix solaris"
+         |----------------|
+             하나의 인자
+
+"$@"    "hello unix" "solaris"
+         |--------|   |-----|
+          첫째 인자   둘째 인자
+
+shift : 첫 번째 인자를 제거하고 나머지를 이동
+
+실행 전   $1      $2      $3
+          unix    linux   solaris
+
+실행 후   $1      $2
+          linux   solaris
+  </pre>
+
+  <h2>03. 사용자 입력</h2>
+
+  <h3># read</h3>
+  <pre>
+$ vi test_read
+
+#!/usr/bin/bash
+echo "이름을 입력하세요."
+read NAME
+echo "안녕하세요, $NAME"
+
+$ bash test_read
+
+$ read A B
+hello unix
+$ echo $A              # hello
+$ echo $B              # unix
+  </pre>
+
+  <h3># here document</h3>
+  <pre>
+$ cat &lt;&lt; EOF
+Hello Unix
+Hello Solaris
+EOF
+
+$ cat &lt;&lt; END &gt; hello.txt
+Hello Unix
+Hello Solaris
+END
+
+$ cat hello.txt
+  </pre>
+
+  <p class="small">여러 줄의 내용을 표준 입력으로 전달. EOF, END 등 종료 문자열은 임의로 지정 가능.</p>
+
+  <h2>04. 명령어 연결</h2>
+  <pre>
+&amp;     백그라운드 실행
+&amp;&amp;    앞 명령이 성공하면 다음 명령 실행
+||    앞 명령이 실패하면 다음 명령 실행
+|     앞 명령의 표준 출력을 다음 명령의 표준 입력으로 전달
+;     성공 여부와 관계없이 순차 실행
+
+$ sleep 300 &amp;
+$ mkdir test &amp;&amp; cd test
+$ cd /ttt || echo "이동 실패"
+$ ls -l | more
+$ date; pwd
+  </pre>
+
+  <pre>
+명령1 &amp;&amp; 명령2
+    |
+    |--- 성공(0) --- 명령2 실행
+    |--- 실패    --- 실행하지 않음
+
+명령1 || 명령2
+    |
+    |--- 성공(0) --- 실행하지 않음
+    |--- 실패    --- 명령2 실행
+
+명령1 | 명령2
+    |
+    |--- 명령1의 표준 출력
+              |
+              v
+         명령2의 표준 입력
+
+명령1 &amp;
+    |
+    |--- 백그라운드에서 실행
+    |--- 프롬프트 즉시 반환
+  </pre>
+
+  <pre>
+$ ls /ttt &amp;&amp; echo "성공"
+$ ls /ttt || echo "실패"
+$ ls /ttt; echo "종료"
+
+$ [ 10 -gt 5 ]
+$ echo $?
+0
+
+$ [ 10 -lt 5 ]
+$ echo $?
+1
+  </pre>
+
+  <p class="small">셸에서 참은 종료 상태값 0, 거짓은 0이 아닌 값. &amp;와 &amp;&amp;는 전혀 다른 기능.</p>
+
+  <h2>05. 제어문</h2>
+
+  <h3># if : 조건문</h3>
+  <pre>
+#!/usr/bin/bash
+read NUM
+
+if [ "$NUM" -gt 0 ]; then
+    echo "양수"
+elif [ "$NUM" -eq 0 ]; then
+    echo "0"
+else
+    echo "음수"
+fi
+  </pre>
+
+  <h3># case : 다중 선택문</h3>
+  <pre>
+#!/usr/bin/bash
+read NUM
+
+case $NUM in
+    1) pwd ;;
+    2) ls -l ;;
+    9) date ;;
+    *) echo "잘못된 입력" ;;
+esac
+
+;;    해당 분기 종료
+*     일치하는 패턴이 없는 경우
+|     여러 패턴 중 하나와 일치
+  </pre>
+
+  <h3># for / while / until</h3>
+  <pre>
+# for : 목록의 값을 하나씩 대입
+for NUM in 1 2 3
+do
+    echo "$NUM"
+done
+
+# while : 조건이 참인 동안 반복
+NUM=1
+while [ "$NUM" -le 3 ]
+do
+    echo "$NUM"
+    NUM=$((NUM+1))
+done
+
+# until : 조건이 거짓인 동안 반복
+NUM=1
+until [ "$NUM" -gt 3 ]
+do
+    echo "$NUM"
+    NUM=$((NUM+1))
+done
+
+break       반복문 종료
+continue    다음 반복으로 이동
+  </pre>
+
+  <h2>06. 함수</h2>
+  <pre>
+#!/usr/bin/bash
+
+hello()
+{
+    echo "Hello $1"
+}
+
+hello unix
+hello solaris
+
+# 실행 결과
+Hello unix
+Hello solaris
+  </pre>
+
+  <pre>
+echo       결과를 표준 출력으로 전달
+return     함수 종료 및 상태값 반환
+exit       셸 자체를 종료
+
+$ type hello         # 함수 정의 확인
+$ unset -f hello     # 함수 삭제
+  </pre>
+
+  <h2>07. 디버깅</h2>
+  <pre>
+$ bash -n test_script    # 문법 검사
+$ bash -v test_script    # 입력되는 명령 출력
+$ bash -x test_script    # 실제 실행 과정 출력
+
+set -x                  # 실행 과정 추적 시작
+set +x                  # 실행 과정 추적 종료
+
+trap 'echo "NUM=$NUM"' DEBUG
+trap - DEBUG            # 설정 해제
+  </pre>
+
+  <hr>
+  <a href="ch12.html">previous: ch12</a> |
+  <a href="../unix.html">index of /unix</a> |
+  <a href="ch14.html">next: ch14</a>
+</body>
+
+</html>

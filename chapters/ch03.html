@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ch03 - files & links</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+
+<body class="chapter">
+
+  <nav>
+    <a href="../index.html">home</a> /
+    <a href="../unix.html">unix</a> /
+    <a href="../network.html">network</a> /
+    <a href="../index.html#blog">blog</a>
+  </nav>
+
+  <p>
+    <img src="https://man7.org/icons/folder.gif" alt="[DIR]">
+    <a href="../unix.html">../unix</a>
+  </p>
+
+  <h1>ch03- files & links</h1>
+  <hr>
+
+  <h2># file types</h2>
+  <pre>
+-   regular file    일반 파일
+d   directory       디렉터리
+l   symbolic link   심벌릭 링크
+c   char device     문자 장치 파일
+b   block device    블록 장치 파일
+p   named pipe      이름 있는 파이프 (fifo)
+s   socket          소켓
+</pre>
+
+  <pre>
+$ ls -l
+$ ls -ld .
+$ ls -l /dev
+$ ls -F
+$ ls -i
+</pre>
+
+  <p>
+    ls -l 출력의 첫 번째 문자는 파일 종류<br>
+    일반 파일은 텍스트, 실행 프로그램, 이미지 등 저장 가능
+  </p>
+
+  <h2># file contents</h2>
+
+  <pre>
+$ cat memo.txt
+$ cat file1 file2
+$ cat -n memo.txt
+
+$ more memo.txt
+$ pg memo.txt
+
+$ head memo.txt
+$ head -5 memo.txt
+
+$ tail memo.txt
+$ tail -3 /etc/passwd
+$ tail -f /var/apache/logs/access_log
+</pre>
+
+  <p>
+    cat : 파일 내용 출력 / 파일 연결<br>
+    more : 페이지 단위로 출력<br>
+    pg : 페이지 단위 출력 프로그램<br>
+    head : 파일 앞부분 출력<br>
+    tail : 파일 뒷부분 출력<br>
+    tail -f : 파일에 추가되는 내용 계속 확인
+  </p>
+
+  <p>
+    more : space 다음 페이지 / q 종료<br>
+    less : more 유사/ 화면 단위 출력, 탐색 용이<br>
+    tail -f : ctrl+c 인터럽트
+  </p>
+
+  <h2># create / copy / move / remove</h2>
+
+  <pre>
+$ touch memo.txt
+$ touch -c memo.txt
+
+$ cp memo.txt backup.txt
+$ cp memo.txt /tmp/
+$ cp -r dir1 dir2
+
+$ mv memo.txt new.txt
+$ mv new.txt /tmp/
+
+$ rm backup.txt
+$ rm -i memo.txt
+$ rm -r dir2
+</pre>
+
+  <p>
+    touch : 파일이 없으면 생성 / 있으면 시간 정보 갱신<br>
+    touch -c : 없는 파일은 생성하지 않음<br>
+    cp : 파일 복사<br>
+    cp -r : 디렉터리 재귀 복사<br>
+    mv : 파일 이동 또는 이름 변경<br>
+    rm : 파일 삭제<br>
+    rm -i : 삭제 전 확인<br>
+    rm -r : 디렉터리와 하위 항목 재귀 삭제
+  </p>
+
+  <h2># timestamps (touch 옵션) </h2>
+
+  <p>
+    atime : access time / 마지막 접근 시간<br>
+    mtime : modification time / 내용 수정 시간<br>
+    ctime : change time / inode 상태 변경 시간
+  </p>
+
+  <pre>
+$ ls -l memo.txt
+$ ls -lu memo.txt
+$ ls -lc memo.txt
+
+$ touch memo.txt
+$ touch -a memo.txt
+$ touch -m memo.txt
+</pre>
+
+  <p>
+    ls -l : mtime 표시<br>
+    ls -lu : atime 표시<br>
+    ls -lc : ctime 표시<br>
+    touch -a : 접근 시간 변경<br>
+    touch -m : 수정 시간 변경
+  </p>
+
+  <p class="small">
+    ※ ctime은 파일 생성 시간이 아님.
+    권한이나 소유자 변경 -- inode 상태가 변경될 때 갱신
+  </p>
+
+  <h2># inode</h2>
+
+  <p>
+    inode : 파일의 메타데이터를 저장하는 자료구조<br>
+    파일 종류, 권한, 소유자, 크기, 시간 정보,
+    데이터 블록 위치 등을 관리<br>
+    파일 이름은 디렉터리 항목에 저장
+  </p>
+
+  <pre>
+$ touch original.txt
+$ ls -li original.txt
+</pre>
+
+  <p>
+    ls -i : inode 번호 확인<br>
+    같은 파일 시스템 안에서 inode 번호로 파일을 식별할 수 있다.
+  </p>
+
+  <h2># hard link</h2>
+
+  <p>
+    hard link : 하나의 inode를 여러 파일 이름이 참조하는 구조<br>
+    원본과 하드 링크는 동일한 파일 데이터를 공유<br>
+    한쪽에서 내용을 수정하면 다른 이름으로 읽어도 반영됨
+  </p>
+
+  <pre>
+$ echo hello > original.txt
+$ ln original.txt hard.txt
+
+$ ls -li original.txt hard.txt
+$ cat hard.txt
+
+$ echo unix >> hard.txt
+$ cat original.txt
+
+$ rm original.txt
+$ cat hard.txt
+</pre>
+
+  <p>
+    ln : 하드 링크 생성<br>
+    두 파일 이름의 inode 번호가 같음<br>
+    원래 이름을 삭제해도 다른 하드 링크가 남아 있으면
+    파일에 접근 가능
+  </p>
+
+  <h2># symbolic link</h2>
+
+  <p>
+    symbolic link : 다른 파일 또는 디렉터리의 경로를
+    저장하는 별도의 파일<br>
+    원본과 다른 inode를 가짐<br>
+    원본이 삭제되면 링크가 끊어질 수 있음
+  </p>
+
+  <pre>
+$ echo hello > original.txt
+$ ln -s original.txt soft.txt
+
+$ ls -li original.txt soft.txt
+$ ls -l soft.txt
+$ cat soft.txt
+
+$ rm original.txt
+$ cat soft.txt
+</pre>
+
+  <p>
+    ln -s : 심벌릭 링크 생성<br>
+    ls -l : 링크가 가리키는 경로 표시<br>
+    원본 삭제 시 dangling link가 발생할 수 있음
+  </p>
+
+  <h2>08. hard link vs symbolic link</h2>
+
+  <table class="unix-table">
+    <tr>
+      <th>item</th>
+      <th>hard link</th>
+      <th>symbolic link</th>
+    </tr>
+    <tr>
+      <td>command</td>
+      <td>ln</td>
+      <td>ln -s</td>
+    </tr>
+    <tr>
+      <td>inode</td>
+      <td>동일</td>
+      <td>서로 다름</td>
+    </tr>
+    <tr>
+      <td>reference</td>
+      <td>inode</td>
+      <td>경로 이름</td>
+    </tr>
+    <tr>
+      <td>filesystem</td>
+      <td>동일 파일 시스템</td>
+      <td>다른 파일 시스템 가능</td>
+    </tr>
+    <tr>
+      <td>directory</td>
+      <td>일반적으로 불가</td>
+      <td>가능</td>
+    </tr>
+    <tr>
+      <td>original removed</td>
+      <td>접근 가능</td>
+      <td>링크가 끊어질 수 있음</td>
+    </tr>
+  </table>
+
+  <h2># copy vs link</h2>
+
+  <pre>
+$ echo hello > a.txt
+
+$ cp a.txt b.txt
+$ ln a.txt c.txt
+$ ln -s a.txt d.txt
+
+$ ls -li a.txt b.txt c.txt d.txt
+</pre>
+
+  <p>
+    a.txt : 원본 파일<br>
+    b.txt : 복사본 / 별도의 inode와 데이터<br>
+    c.txt : 하드 링크 / 원본과 동일 inode<br>
+    d.txt : 심벌릭 링크 / 원본 경로 참조
+  </p>
+
+  <pre>
+$ echo unix >> a.txt
+
+$ cat b.txt
+$ cat c.txt
+$ cat d.txt
+</pre>
+
+  <p>
+    b.txt : 기존 내용 유지<br>
+    c.txt : 수정 내용 반영<br>
+    d.txt : 수정 내용 반영
+  </p>
+
+
+
+  <hr>
+
+  <a href="ch02.html">previous: ch02</a> |
+  <a href="unix.html">index of /unix</a> |
+  <a href="ch04.html">next: ch04</a>
+
+</body>
+
+</html>
